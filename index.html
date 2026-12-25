@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Overlap Lantern</title>
+<style>
+:root{--ink:#15383b;--muted:#526969;--line:#d7e1dc;--teal:#116a61;--gold:#ffca6b;--paper:#fffefa}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#f4f3eb;font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{width:min(1120px,92%);margin:auto}
+header{background:radial-gradient(ellipse at 74% 90%,#24565a,transparent 55%),#102f37;color:#fff9e9;overflow:hidden}
+header .wrap{position:relative;padding:48px 0 84px}
+h1,h2,p{margin:0}
+h1,h2{font:normal 3.7rem/1.08 Georgia,serif;letter-spacing:-.045em}
+h1 em{color:var(--gold)}
+header p{margin-top:10px;color:#d3e7df}
+header svg{position:absolute;height:100%;width:auto;right:0;top:0;pointer-events:none}
+h2{font-size:2rem}
+button,input,select{font:inherit;color:inherit;border:1px solid #bccdc7;border-radius:10px;min-width:0;background:white;padding:10px}
+input,select{width:100%;height:46px;margin-top:5px;font-weight:500}
+button{cursor:pointer;font-weight:650}
+button:hover:not(:disabled){border-color:var(--teal);background:#edf6ef;color:var(--ink)}
+:focus-visible,.week input:focus-visible+span{outline:3px solid #b15b15;outline-offset:3px}
+[aria-invalid=true]{outline:2px solid #af3028}
+label,.label,legend{display:block;font-size:.83rem;font-weight:650;color:var(--muted);min-width:0}
+label input,label select{font-size:1rem;color:var(--ink)}
+.panel{border:1px solid var(--line);background:var(--paper);border-radius:20px;box-shadow:0 5px 15px #17373406}
+#search{position:relative;margin-top:-42px;display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;align-items:end;gap:18px;padding:22px 26px;box-shadow:0 8px 22px #0c323510}
+.primary{background:var(--gold);border-color:#efb84e;min-height:46px;color:#172f31}
+.primary:hover:not(:disabled){background:#ffdb92;border-color:#ba8328}
+.layout{display:grid;grid-template-columns:43% minmax(0,1fr);gap:32px;margin:30px 0}
+.layout>section{min-width:0}
+.line{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.head{min-height:46px;margin-bottom:14px}
+#add,#test{color:var(--teal);font-size:.9rem;padding:9px 14px;border-radius:30px}
+#count{font-size:.92rem;vertical-align:middle;background:#e0e8df;border-radius:20px;padding:4px 10px;font-family:system-ui;letter-spacing:0}
+.person{padding:18px;margin-bottom:14px}
+.identity,.hours{display:grid;align-items:end;gap:10px}
+.identity{grid-template-columns:auto 1fr auto}
+.hours{grid-template-columns:1fr 1fr;margin:12px 0}
+.num{display:grid;place-items:center;width:36px;height:36px;margin:5px 0;border-radius:50%;font-weight:bold;background:#cde9df;color:#15584e;flex-shrink:0}
+[data-tone="1"]{background:#ffe1c7;color:#843e1a}
+[data-tone="2"]{background:#e4def6;color:#54428a}
+.remove{font-size:1.45rem;line-height:1;padding:10px;border:0;background:none;color:var(--muted)}
+.remove:hover:not(:disabled){background:#fcebe6;color:#932216}
+@media(min-width:1000px){
+ .identity{grid-template-columns:auto 1fr 1.55fr auto}
+ .zone{margin-top:0}
+}
+@media(max-width:999px){
+ .zone{grid-column:1/-1}
+ .remove{grid-column:3;grid-row:1}
+}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+legend{padding:0;margin-bottom:6px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.week label{position:relative}
+.week input,.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0;padding:0;border:0}
+.week span,button.day,button.slot{display:block;text-align:center;border:1px solid var(--line);color:var(--muted);border-radius:9px;font-size:.88rem;cursor:pointer;padding:8px 0}
+.week input:checked+span{background:#dcefe6;color:#14594f;border-color:#9bcabe;box-shadow:inset 0 -3px #358275}
+.week span:hover{box-shadow:0 0 0 1px var(--teal)}
+#summary{font-size:.9rem;font-weight:650;color:var(--teal)}
+#results{padding:20px}
+.days,.slots{display:grid;gap:7px;margin-top:10px}
+.days{grid-template-columns:repeat(auto-fit,minmax(55px,1fr))}
+.day b{display:block;font-size:1rem}
+.day:disabled{cursor:default;color:#76827e;background:#f3f3ef;text-decoration:line-through}
+.slots{grid-template-columns:repeat(auto-fill,minmax(73px,1fr))}
+button[aria-pressed=true],button[aria-pressed=true]:hover:not(:disabled){color:white;background:var(--teal);border-color:var(--teal);text-decoration:underline;text-underline-offset:3px}
+#meeting{margin:20px 0;border:1px solid var(--line);border-radius:15px;overflow:hidden}
+.utc{background:radial-gradient(circle at top right,#32625a,transparent 62%),#133c40;color:white;padding:18px;flex-wrap:wrap}
+.utc strong{display:block;font-size:clamp(1.3rem,3vw,1.8rem);font-weight:550;letter-spacing:-.04em}
+.utc small{color:#d4e8e0}
+.duration{font-size:.85rem;border-radius:24px;color:var(--gold);padding:5px 12px;border:1px solid #ffffff44}
+.local{padding:15px 14px;background:white}
+.local+.local{border-top:1px solid var(--line)}
+.who{flex:1;min-width:0;overflow-wrap:anywhere}
+.local small{display:block;color:var(--muted)}
+.when{text-align:right;max-width:60%}
+.when b{display:block}
+.note,footer{font-size:.9rem;color:var(--muted)}
+.note{margin-top:10px}
+.empty{overflow-wrap:anywhere;padding:30px 8px;text-align:center}
+.empty b{display:block;font:normal 1.6rem Georgia,serif;margin-bottom:8px}
+.empty button{margin-top:16px}
+#error:not(:empty){overflow-wrap:anywhere;background:#fff0ea;color:#922b18;padding:14px;margin-top:16px;border-radius:12px}
+footer{padding:22px 0 40px;border-top:1px solid #bccdc7}
+footer p{max-width:82ch;margin-top:10px}
+#checks{color:var(--ink);overflow-wrap:anywhere}
+.fail{color:#922b18}
+@media(max-width:960px){
+ .layout{gap:18px;grid-template-columns:41% minmax(0,1fr)}
+ #search{gap:10px;padding:18px}
+ header svg{right:-80px}
+ .local .num{display:none}
+ .person,#results{padding:14px}
+}
+@media(max-width:800px){
+ .layout{grid-template-columns:100%}
+ #search{grid-template-columns:1fr 1fr}
+ header svg{right:-115px;height:90%}
+ h1{font-size:2.8rem}
+ header p{max-width:55%}
+ .local .num{display:grid}
+}
+@media(max-width:600px){
+ header .wrap{padding:30px 0 65px}
+ header svg{height:145px;right:-89px}
+ h1{font-size:clamp(2.1rem,8vw,2.8rem);max-width:66%}
+ header p{font-size:.9rem;max-width:64%}
+ #search{padding:14px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+ h2{font-size:1.7rem}
+ .layout{margin:20px 0}
+ .local .num{display:none}
+ .local{padding:12px 10px;font-size:.92rem}
+ .days{gap:4px;grid-template-columns:repeat(auto-fit,minmax(42px,1fr))}
+ .day b,button.day{font-size:.78rem}
+ .when{max-width:55%}
+ .utc{padding:14px}
+ .week{gap:3px}
+ .week span{font-size:.8rem}
+ footer .line{flex-wrap:wrap}
+}
+@media(max-width:400px){
+ #search{grid-template-columns:1fr 1fr}
+ #search label:first-child,.primary{grid-column:1/-1}
+ .hours{gap:4px}
+ input,select{padding:6px}
+ .days{grid-template-columns:repeat(auto-fit,minmax(48px,1fr))}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <svg viewBox="0 0 420 230" fill="none" aria-hidden="true">
+   <defs>
+    <radialGradient id="halo"><stop stop-color="#ffbf51" stop-opacity=".38"/><stop offset="1" stop-color="#ffbf51" stop-opacity="0"/></radialGradient>
+    <linearGradient id="silk" x2="0" y2="1"><stop stop-color="#ec8d44"/><stop offset=".48" stop-color="#ffe698"/><stop offset="1" stop-color="#ffad49"/></linearGradient>
+    <path id="star" d="M0-9Q1 0 7 0Q0 1 0 9Q-1 0-7 0Q0-1 0-9" fill="#ffda89"/>
+   </defs>
+   <circle cx="230" cy="90" r="132" fill="url(#halo)"/>
+   <g stroke="#8bbcb0" opacity=".48">
+    <ellipse cx="230" cy="96" rx="198" ry="58" transform="rotate(-15 230 96)"/>
+    <ellipse cx="230" cy="96" rx="173" ry="70" transform="rotate(22 230 96)" stroke-dasharray="3 6"/>
+    <circle cx="230" cy="90" r="77"/>
+   </g>
+   <use href="#star" x="122" y="64"/><use href="#star" x="326" y="120"/>
+   <use href="#star" x="65" y="151"/><use href="#star" x="369" y="42"/>
+   <path d="M230 0V48M230 129V154" stroke="#ffd084" stroke-width="2"/>
+   <rect x="189" y="46" width="82" height="85" rx="35" fill="url(#silk)" stroke="#ffd782"/>
+   <g stroke="#a54c26" opacity=".48">
+    <ellipse cx="230" cy="88" rx="27" ry="42"/><ellipse cx="230" cy="88" rx="10" ry="42"/>
+    <path d="M193 66Q230 76 267 66M189 89Q230 98 271 89M194 113Q230 121 266 113"/>
+   </g>
+   <path stroke="#ffcf77" stroke-width="7" d="M211 45H249M211 131H249"/>
+   <path fill="#ffb155" d="M230 150L225 173H235Z"/>
+   <g fill="#ffe29f"><circle cx="230" cy="149" r="4"/><circle cx="161" cy="126" r="3"/><circle cx="300" cy="57" r="3"/><circle cx="89" cy="100" r="2"/></g>
+  </svg>
+  <h1>Overlap <em>Lantern</em></h1>
+  <p>Find a meeting time across time zones.</p>
+ </div>
+</header>
+<main class="wrap">
+ <noscript>This planner needs JavaScript enabled in your browser.</noscript>
+ <form id="planner" novalidate autocomplete="off">
+  <div id="search" class="panel">
+   <label>Start date · UTC<input id="date" type="date" required min="0001-01-01" max="9999-12-31"></label>
+   <label>Search window<select id="days"></select></label>
+   <label>Duration (min)<input id="duration" type="number" min="30" max="120" step="1" required value="45"></label>
+   <button class="primary" type="submit">Find overlap →</button>
+  </div>
+  <p id="error" role="alert"></p>
+  <div class="layout">
+   <section aria-labelledby="peopleTitle">
+    <div class="line head">
+     <h2 id="peopleTitle">People <span id="count"></span></h2>
+     <button type="button" id="add">+ Add person</button>
+    </div>
+    <div id="people"></div>
+    <p class="note">Edit the examples using each person’s local hours and weekdays.</p>
+   </section>
+   <section aria-labelledby="resultTitle">
+    <div class="line head">
+     <h2 id="resultTitle" tabindex="-1">Shared times</h2>
+     <span id="summary" role="status"></span>
+    </div>
+    <div id="results" class="panel"></div>
+   </section>
+  </div>
+ </form>
+ <footer>
+  <div class="line">
+   <strong>Local only · This page saves and sends no data</strong>
+   <button id="test" type="button">Run self-tests</button>
+  </div>
+  <div id="checks" role="status"></div>
+  <p>Search 1–7 whole UTC days, including past hours. Meetings last 30–120 minutes and start on each quarter hour. Every elapsed minute must fit everyone’s schedule and the search window. A meeting may end exactly at closing.</p>
+  <p>One shift per working day. No overnight shifts or holiday exceptions. Time changes follow your browser’s time zone data. A clock change can make the displayed times look longer or shorter than the meeting.</p>
+ </footer>
+</main>
+<datalist id="zones"></datalist>
+<template id="person">
+ <fieldset class="person panel">
+  <legend class="sr"></legend>
+  <div class="identity">
+   <span class="num" aria-hidden="true"></span>
+   <label>Name<input class="name" maxlength="60" required placeholder="Person’s name"></label>
+   <label class="zone">IANA time zone<input class="tz" list="zones" spellcheck="false" required placeholder="Europe/London"></label>
+   <button class="remove" type="button" title="Remove person">×</button>
+  </div>
+  <div class="hours">
+   <label>Local start<input class="from" type="time" value="09:00" required></label>
+   <label>Local end<input class="to" type="time" value="17:00" required></label>
+  </div>
+  <fieldset><legend>Working days</legend><div class="week"></div></fieldset>
+ </fieldset>
+</template>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const weekdays = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const minute = 60000, day = 1440 * minute;
+const clock = {hour:"2-digit", minute:"2-digit", hourCycle:"h23"};
+const calendar = {weekday:"short", day:"numeric", month:"short", year:"numeric"};
+const fmt = (timeZone, options) => new Intl.DateTimeFormat("en-GB", {timeZone,...options});
+const utcTime = fmt("UTC",clock), utcDate = fmt("UTC",calendar);
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text != null) node.textContent = text;
+  return node;
+}
+function button(text, cls, action) {
+  const b = el("button",cls,text);
+  b.type = "button";
+  b.onclick = action;
+  return b;
+}
+function minutes(value) {
+  const [hour,min] = value.split(":").map(Number);
+  return 60*hour + min;
+}
+function schedule(zone, from, to, days, name="") {
+  if (!/^[a-z][a-z0-9._+/-]*$/i.test(zone)) throw Error("Invalid zone");
+  return {zone, name, days, from:minutes(from), to:minutes(to),
+    reader:fmt(zone,{weekday:"short",...clock})};
+}
+function available(person, time) {
+  let hour, min, weekday;
+  for (const part of person.reader.formatToParts(time)) {
+    if (part.type === "hour") hour = Number(part.value);
+    if (part.type === "minute") min = Number(part.value);
+    if (part.type === "weekday") weekday = part.value;
+  }
+  const m = hour*60 + min;
+  return person.days.includes(weekday) && m >= person.from && m < person.to;
+}
+// A continuous run of free minutes covers [start, start + duration).
+// Never advance a local clock by hand, even during a repeated hour.
+function scan(people, start, days, duration) {
+  const slots = Array.from({length:days}, () => []);
+  let run = 0;
+  for (let i=0; i<days*1440; i++) {
+    const time = start + i*minute;
+    run = people.every(p => available(p,time)) ? run+1 : 0;
+    const first = i+1-duration;
+    if (run >= duration && first%15 === 0)
+      slots[Math.floor(first/1440)].push(start + first*minute);
+  }
+  return slots;
+}
+
+const list = $("people"), results = $("results");
+function renumber() {
+  $("count").textContent = list.childElementCount;
+  Array.from(list.children).forEach((card,i) => {
+    const tag = card.querySelector(".num");
+    tag.textContent = i+1;
+    tag.dataset.tone = i%3;
+    card.querySelector("legend").textContent = "Person " + (i+1);
+    card.querySelector(".remove").setAttribute("aria-label","Remove person " + (i+1));
+  });
+}
+function addPerson(name,zone,end="17:00") {
+  const card = $("person").content.firstElementChild.cloneNode(true);
+  card.querySelector(".name").value = name;
+  card.querySelector(".tz").value = zone;
+  card.querySelector(".to").value = end;
+  weekdays.forEach((d,i) => {
+    const label = el("label"), check = el("input");
+    check.type = "checkbox";
+    check.value = d;
+    check.checked = i<5;
+    label.append(check,el("span","",d));
+    card.querySelector(".week").append(label);
+  });
+  card.querySelector(".remove").onclick = () => {
+    clearError();
+    card.remove();
+    renumber();
+    dirty();
+    $("add").focus();
+  };
+  list.append(card);
+  renumber();
+  return card;
+}
+function message(title,body) {
+  const box = el("div","empty");
+  box.append(el("b","",title),el("p","note",body));
+  results.replaceChildren(box);
+  return box;
+}
+function clearError() {
+  $("error").textContent = "";
+  $("search").after($("error"));
+  const field = document.querySelector("[aria-invalid]");
+  if (field) {
+    field.removeAttribute("aria-invalid");
+    field.removeAttribute("aria-describedby");
+  }
+}
+function dirty() {
+  clearError();
+  $("summary").textContent = "";
+  const box = message("Schedule changed","Search again to update shared times.");
+  box.append(button("Find overlap →","primary",() => $("planner").requestSubmit()));
+}
+$("planner").oninput = dirty;
+$("add").onclick = () => {
+  const card = addPerson("",new Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
+  dirty();
+  card.querySelector(".name").focus();
+};
+function invalid(field,text) {
+  field.setAttribute("aria-invalid","true");
+  field.setAttribute("aria-describedby","error");
+  const card = field.closest(".person");
+  if (card) card.append($("error"));
+  else $("search").after($("error"));
+  $("error").textContent = text;
+  field.focus();
+  throw new RangeError(text);
+}
+function readPeople() {
+  if (!list.childElementCount) invalid($("add"),"Add at least one person.");
+  return Array.from(list.children,(card,i) => {
+    const get = cls => card.querySelector("."+cls);
+    const name = get("name").value.trim();
+    if (!name) invalid(get("name"),"Enter a name for person " + (i+1) + ".");
+    const from = get("from"), to = get("to");
+    for (const field of [from,to])
+      if (!field.validity.valid) invalid(field,"Enter a valid local time for " + name + ".");
+    if (from.value >= to.value)
+      invalid(to,name + " needs an end later than the start on the same day.");
+    const days = Array.from(card.querySelectorAll(":checked"),box => box.value);
+    if (!days.length) invalid(get("week input"),"Choose a working day for " + name + ".");
+    try {
+      return schedule(get("tz").value.trim(),from.value,to.value,days,name);
+    } catch {
+      invalid(get("tz"),"Enter a supported IANA zone for " + name + ", such as Asia/Kolkata.");
+    }
+  });
+}
+
+function showMeeting(box, people, start, duration) {
+  const end = start + duration*minute;
+  const top = el("div","line utc"), stamp = el("div");
+  const a = utcDate.format(start), b = utcDate.format(end);
+  stamp.append(el("small","",a === b ? a : a+" → "+b),
+    el("strong","",utcTime.format(start)+" – "+utcTime.format(end)+" UTC"));
+  top.append(stamp,el("span","duration",duration+" min"));
+  box.replaceChildren(top);
+  people.forEach((p,i) => {
+    const date = fmt(p.zone,calendar);
+    const time = fmt(p.zone,clock);
+    const full = fmt(p.zone,{...clock,timeZoneName:"longOffset"});
+    const offset = t => full.formatToParts(t).find(v => v.type==="timeZoneName").value.replace("GMT","UTC");
+    const row = el("div","line local"), who = el("div","who"), when = el("div","when");
+    const tag = el("span","num",i+1);
+    tag.dataset.tone = i%3;
+    who.append(el("b","",p.name),el("small","",p.zone));
+    const x = date.format(start), y = date.format(end);
+    const left = offset(start), right = offset(end);
+    if (x === y && left === right) {
+      when.append(el("b","",time.format(start)+" – "+time.format(end)),
+        el("small","",x+" · "+left));
+    } else {
+      when.append(el("small","",x),el("b","",time.format(start)+" "+left),
+        el("small","",y),el("b","","→ "+time.format(end)+" "+right));
+    }
+    row.append(tag,who,when);
+    box.append(row);
+  });
+}
+
+function display(people, start, groups, duration) {
+  const count = groups.reduce((n,g) => n+g.length,0);
+  $("summary").textContent = count + (count === 1 ? " slot" : " slots");
+  if (!count) {
+    message("No shared time","Try more days, a shorter meeting or different local hours.");
+    return;
+  }
+  const dates = el("div","days"), meeting = el("div"), times = el("div","slots");
+  meeting.id = "meeting";
+  meeting.setAttribute("role","status");
+  meeting.setAttribute("aria-atomic","true");
+  results.replaceChildren(el("div","label","Meeting day · UTC"),dates,meeting,
+    el("div","label","Available starts · UTC"),times);
+  const mark = (row,selected) => {
+    for (const b of row.children) b.setAttribute("aria-pressed",String(b===selected));
+  };
+  for (const [row,label] of [[dates,"UTC meeting day"],[times,"UTC start time"]]) {
+    row.setAttribute("role","group");
+    row.setAttribute("aria-label",label);
+  }
+  const shortDate = fmt("UTC",{day:"numeric",month:"short"});
+  const weekday = fmt("UTC",{weekday:"short"});
+  groups.forEach((group,i) => {
+    const t = start+i*day;
+    const tab = button(weekday.format(t),"day",() => {
+      mark(dates,tab);
+      times.replaceChildren();
+      for (const s of group) {
+        const slot = button(utcTime.format(s),"slot",() => {
+          mark(times,slot);
+          showMeeting(meeting,people,s,duration);
+        });
+        times.append(slot);
+      }
+      times.firstChild.click();
+    });
+    tab.append(el("b","",shortDate.format(t)));
+    tab.disabled = !group.length;
+    tab.title = utcDate.format(t)+" UTC · "+group.length+" available";
+    tab.setAttribute("aria-label",tab.title);
+    dates.append(tab);
+  });
+  dates.querySelector("button:enabled").click();
+}
+function search(event) {
+  if (event) event.preventDefault();
+  clearError();
+  try {
+    const start = $("date").valueAsNumber, days = Number($("days").value);
+    const duration = $("duration").valueAsNumber;
+    if (!$("date").validity.valid || !Number.isFinite(start))
+      invalid($("date"),"Choose a valid UTC start date.");
+    if (!Number.isInteger(days) || days<1 || days>7)
+      invalid($("days"),"Choose one to seven days.");
+    if (!Number.isInteger(duration) || duration<30 || duration>120)
+      invalid($("duration"),"Enter a whole number from 30 to 120 minutes.");
+    const people = readPeople();
+    display(people,start,scan(people,start,days,duration),duration);
+    if (event) $("resultTitle").focus();
+  } catch (error) {
+    if (!$("error").textContent) $("error").textContent = "Search failed. Check browser time zone support.";
+    $("summary").textContent = "";
+    message("Check your settings",$("error").textContent);
+  }
+}
+$("planner").onsubmit = search;
+
+$("test").onclick = () => {
+  const out = $("checks"), report = el("ul");
+  let passed = 0, total = 0;
+  function test(title,run) {
+    total++;
+    let ok = false;
+    try { ok = run(); } catch {}
+    if (ok) passed++;
+    report.append(el("li",ok ? "" : "fail",(ok ? "Pass · " : "Fail · ")+title));
+  }
+  const mon = Date.UTC(2024,0,1);
+  const worker = (from,to) => schedule("UTC",from,to,["Mon"]);
+  const starts = (date,people,n) => scan(people,date,1,n)[0].map(t => utcTime.format(t)).join(",");
+  const ny = (a,b) => schedule("America/New_York",a,b,["Sun"]);
+  test("Exact closing time and quarter-hour starts",() =>
+    starts(mon,[worker("09:00","10:00")],30) === "09:00,09:15,09:30");
+  test("One minute too long",() =>
+    starts(mon,[worker("09:00","09:59")],60) === "");
+  test("A 37-minute slot with an off-grid opening",() =>
+    starts(mon,[worker("09:01","09:52")],37) === "09:15");
+  test("Kolkata half-hour offset and next local weekday",() =>
+    starts(mon,[schedule("Asia/Kolkata","00:00","00:30",["Tue"])],30) === "18:30");
+  test("Spring forward skips the missing hour",() =>
+    starts(Date.UTC(2024,2,10),[ny("01:30","03:30")],60) === "06:30");
+  test("Fall back includes both copies of 01:00",() =>
+    starts(Date.UTC(2024,10,3),[ny("01:00","01:30")],30) === "05:00,06:00");
+  test("A repeated hour interrupts otherwise valid endpoints",() =>
+    starts(Date.UTC(2024,10,3),[ny("01:30","02:00")],75) === "");
+  test("No overlap at touching shifts",() =>
+    starts(mon,[worker("08:00","10:00"),worker("10:00","12:00")],30) === "");
+  test("Search ends at UTC midnight",() =>
+    starts(mon,[schedule("Asia/Kolkata","05:00","06:00",["Tue"])],30) === "23:30");
+  test("An internal UTC midnight can be crossed",() =>
+    scan([schedule("Asia/Kolkata","05:00","06:00",["Tue"])],mon,2,60)[0][0] === mon+1410*minute);
+  out.replaceChildren(el("strong","",passed+" of "+total+" checks passed"),report);
+};
+
+for (let i=1;i<=7;i++) $("days").add(new Option(i+(i===1?" day":" days"),i));
+$("days").value = "5";
+$("date").value = new Date(Date.now()+day).toISOString().slice(0,10);
+const zones = new Set(["UTC","Asia/Kolkata","Asia/Kathmandu","Asia/Tokyo",
+  "Europe/London","America/New_York","Australia/Sydney",...(Intl.supportedValuesOf?.("timeZone") || [])]);
+for (const zone of Array.from(zones).sort()) $("zones").append(new Option(zone,zone));
+addPerson("Maya","Asia/Kolkata","18:00");
+addPerson("Theo","Europe/London");
+search();
+</script>
+</body>
+</html>
